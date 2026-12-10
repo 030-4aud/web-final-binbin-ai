@@ -82,9 +82,9 @@ function renderCards(list) {
 
     card.innerHTML = ` 
       ${posterimg}
-      <span class="badge">${rating}</span> 
-      <div class="info"> 
-        <h2>${escapeHTML(m.title)}</h2> 
+      <span class="badge">${rating}</span>
+      <div class="info">
+        <h2>${escapeHTML(m.title)}</h2>
         <p class="year">${m.year || "개봉일 미정"}</p>
         <button class="${heart}" type="button">♥</button>
       </div>`;
@@ -151,10 +151,6 @@ document.getElementById("q").addEventListener("keydown", (e) => {
     loadSearch(keyword);
   }
 });
-
-// TODO 필수 2: 검색창에서 Enter를 치면 tmdbUrl("search/movie", { query: 검색어 })로 다시 불러와 그리기
-// TODO 필수 3: #2의 sortBy와 #3의 getView로 정렬 2가지 이상(검색 결과에도 적용)
-// TODO 필수 5: #3의 찜(보드 클릭 리스너 하나)을 loadLiked, saveLiked와 영화 id로 옮기고 찜 모두 지우기 버튼
 
 /* 과제 #3 코드를 재사용할 때, 바꿔야 하는 4 곳(STARTER.md 7절과 같음)
    1. 데이터: movies 대신 data.results.map(toMovie)로 만든 배열 => O

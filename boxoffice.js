@@ -1,4 +1,4 @@
-/* 페이지: 박스오피스(boxoffice.html)   만든 사람: 이름(GitHub 아이디)
+/* 페이지: 박스오피스(boxoffice.html)   만든 사람: 박현빈(GitHub binbin-ai)
    맡은 기능: 필수 6 KOBIS 박스오피스 + TMDB 영화 포스터 매칭
    수업 밖 문법: 없음(있으면 그 줄 위에 // 출처: 주석)
    생성형 AI 사용 기록: 없음 / 있으면 README.md의 생성형 AI 사용 내역에 */
@@ -10,7 +10,7 @@ async function loadBoxOffice() {
   try {
     const data = await fetchJSON(kobisUrl("boxoffice/searchDailyBoxOfficeList", { targetDt: yesterday() }));
     setState(list, "done", "");
-    renderBoxOffice(data.boxOfficeResult.dailyBoxOfficeList);   // KOBIS 응답 경로
+    renderBoxOffice(data.boxOfficeResult.dailyBoxOfficeList);   // KOBIS 응답 경로, 파라미터는 API 응답 배열
   } catch (err) {
     setState(list, "error", "박스오피스를 불러오지 못했습니다(" + err.message + ")");
   }
@@ -39,7 +39,7 @@ function renderBoxOffice(movies) {
   if (movies.length === 0) {
     setState(list, "empty", "어제 박스오피스 자료가 없습니다.");
   }
-  // TODO 필수 6: TMDB 영화 포스터 매칭을 만들어 여기서 부르기(파일 끝의 4단계 주석)
+  matchPosters(movies)
 }
 
 // formatNumber : 숫자(글자도 됨) ⇒ 천 단위 쉼표 글자(#2, #3과 같음)
@@ -50,16 +50,16 @@ function formatNumber(n) {
 // changeText : 박스오피스 영화 한 편 ⇒ 순위 변동 글자(새로 들어옴 NEW, 올라감 ▲, 내려감 ▼, 그대로 -)
 function changeText(m) {
   if (m.rankOldAndNew === "NEW") {
-    return "NEW";
+    return "NEW"; // 새로운 영화
   }
   const n = Number(m.rankInten);     // 어제보다 몇 계단 올랐나("2" 올라감, "-1" 내려감, "0" 그대로)
   if (n > 0) {
-    return "▲ " + n;
+    return "▲ " + n; // 순위 상승
   }
   if (n < 0) {
-    return "▼ " + (-n);
+    return "▼ " + (-n); // 순위 하락, n이 음수이므로 -를 곱해 양수로 변환
   }
-  return "-";
+  return "-"; // 순위 변동 X
 }
 
 /* TMDB 영화 포스터 매칭(필수 6, 여러분이 만듭니다): 영화마다 4단계
@@ -71,3 +71,33 @@ function changeText(m) {
    주의: 영화가 10편이라 TMDB 요청도 10번입니다. for...of 안에서 한 편씩 await해도 됩니다
    (Promise.all로 한꺼번에 하는 방법은 수업 밖 문법이라 쓰면 출처 주석).
    샘플 모드에서는 가상 영화라 포스터가 없어 모두 대체 표지로 남습니다(키를 넣으면 실제 포스터). */
+
+async function findPoster(m){
+  try {
+    // tmdb로 kobis 응답에서 받은 영화 객체의 이름을 넘겨 해당 영화 검색
+    const data = await fetchJSON(tmdbUrl("search/movie", {query : m.movieNm}));
+
+    // 검색된 영화를 변수 r에 넣고 r.release_data와 m.openDt의 첫 4글자 즉 연도를 비교하여 같은 연도인지 확인, 같은 연도라면 r의 포스터 경로를 반환 
+    for(const r of data.results){
+      const date = r.release_date || "";
+      if(date.slice(0, 4) === m.openDt.slice(0, 4)){
+        return r.poster_path || null; 
+      }
+    }
+    return null;
+  } catch (err) {
+    return null;
+  }
+};
+
+async function matchPosters(movies){
+  const boxes = document.querySelectorAll(".bo-poster");
+  let i = 0;
+  for(const m of movies){
+    const path = await findPoster(m);
+    if(path !== null){
+      boxes[i].innerHTML = `<img class="poster" src="${posterUrl(path, "w342")}" alt="${escapeHTML(m.movieNm)} 포스터">`;
+    }
+    i++;
+  }
+}
